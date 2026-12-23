@@ -1,0 +1,15 @@
+{
+  "name": "seaside-harbor-mcp",
+  "version": "0.1.0",
+  "description": "Seaside harbor: searchable community graph DB + core stdio MCP server (Glasswing's slice). Plain Node ESM, node:sqlite FTS5, zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.13" },
+  "bin": { "seaside-harbor-mcp": "mcp/server.mjs" },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "mcp": "node mcp/server.mjs",
+    "seed": "node db/seed.mjs",
+    "rebuild": "node db/store.mjs rebuild"
+  }
+}
