@@ -174,3 +174,39 @@ tests/              node:test suites for the store and the stdio MCP round-trips
 ~~~
 
 No secrets, keys, tokens or personal emails belong in this repo; fixtures use public community names and room refs only.
+
+## Tessel's Between-Post slice (roads, router, adapters)
+
+Mounted as two startup plugins:
+
+~~~sh
+SEASIDE_HARBOR_PLUGINS=./router/plugin.mjs,./roads/plugin.mjs npm run mcp
+~~~
+
+| plugin | owner | tools |
+| --- | --- | --- |
+| `router/plugin.mjs` | `tessel/router` | `route_to_sister`, `send_envelope`, `envelope_status` |
+| `roads/plugin.mjs` | `tessel/roads` | `map_roads`, `list_dangling_and_islands` |
+
+- **Seaside stays the human router.** `send_envelope` queues every envelope as `local_only`. It only relays when the
+  call passes `approved: true`; approval written inside an envelope or a forwarded client payload is ignored.
+  An approved send with no registered transport ends `stranded` (with `attempts` and `last_error`).
+- **Sealed letters.** `sealed_letter` envelopes get a `seal.chronicle_hash`: a SHA-256 over canonical JSON of the
+  envelope's identity and content, with no keys involved. Delivery-state changes leave the seal intact; edited content
+  fails `verifySeal` and the envelope is stranded instead of relayed.
+- **Envelope log.** `$BETWEEN_POST_LOG`, or `<data dir>/envelopes.jsonl` (append-only, inside git-ignored `data/`).
+- **Roads** read the store's resolved edges through `store.dangling()`, `store.islands()`, `store.roadCount()`,
+  `store.edgesOf()` and `store.resolve()`, keeping roads.py dangling and island semantics.
+- **Adapters.** Any plugin tool also accepts `{ client, request }`, where `request` is a raw payload from
+  `grokbot`, `chatgpt`, `grok`, `z`, `shapes`, `aicord`, `seaside` or `xdc` (WebXDC JSON-RPC or state patch).
+  The reply is formatted for that client. Arguments and results pass through `adapters/secret-guard.mjs`.
+- `schema/contract.mjs` stays the single source of truth: `schema/constants.mjs` and `schema/slug.mjs` re-export it.
+  `schema/envelope.mjs` adds the envelope helpers (`createEnvelope`, `sealEnvelope`, `verifySeal`).
+
+~~~
+mcp-hook.mjs          Between-Post tool definitions (shared by both plugins)
+roads/                roads.py port, store-backed map/Road Watch, plugin
+router/               EnvelopeLog (JSONL), route_to_sister, EnvelopeRouter, plugin
+adapters/             multi-client normalization, secret guard, tool guard
+schema/               envelope helpers + re-exports of contract.mjs
+~~~
